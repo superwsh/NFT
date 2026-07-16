@@ -66,9 +66,19 @@ contract NFTMarketplace is Ownable, ERC721URIStorage {
 
     function getAllNFTs() external view returns (ListedToken[] memory) {
         uint totalCount = _tokenIds.current();
-        ListedToken[] memory tokens = new ListedToken[](totalCount);
+        uint count = 0;
         for (uint i = 0; i < totalCount; i++) {
-            tokens[i] = idToListedToken[i + 1];
+            if (idToListedToken[i + 1].currentlyListed) {
+                count += 1;
+            }
+        }
+        ListedToken[] memory tokens = new ListedToken[](count);
+        uint index = 0;
+        for (uint i = 0; i < totalCount; i++) {
+            if (idToListedToken[i + 1].currentlyListed) {
+                tokens[index] = idToListedToken[i + 1];
+                index++;
+            }
         }
         return tokens;
     }
@@ -103,6 +113,7 @@ contract NFTMarketplace is Ownable, ERC721URIStorage {
         require(msg.value == token.price, "price not enough");
 
         token.owner = payable(msg.sender);
+        token.seller = payable(msg.sender);
         token.currentlyListed = false;
         token.seller.call{value: msg.value};
         //支付手续费
